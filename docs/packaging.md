@@ -101,6 +101,12 @@ and the generic tarball.
   do not inherit the bundle.
 - Packed with appimagetool 1.9.1 and the type2 runtime 20251108, both
   pinned and checked by sha256.
+- Includes AppImage desktop metadata, with the version read from Cargo.toml
+  during the build, and embedded AppImageUpdate information targeting the
+  latest GitHub release. A matching `.AppImage.zsync` file is generated in
+  `dist/` and uploaded alongside the AppImage by the release workflow.
+  The build verifies that the zsync file exists and the embedded update
+  information matches the release asset naming pattern.
 - Uses the static AppImage runtime (no libfuse2 needed). Without FUSE (in
   a container) run it with `--appimage-extract-and-run`.
 

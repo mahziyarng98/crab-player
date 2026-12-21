@@ -82,7 +82,7 @@ for attempt in 1 2 3 4 5; do
 done
 apt-get install -y -qq --no-install-recommends \
     build-essential ca-certificates curl file patchelf pkg-config python3 \
-    ninja-build desktop-file-utils appstream \
+    ninja-build desktop-file-utils appstream zsync \
     libavcodec-dev libavformat-dev libavutil-dev libavfilter-dev \
     libswresample-dev libswscale-dev libavdevice-dev \
     libass-dev libfreetype-dev libfribidi-dev libharfbuzz-dev libfontconfig-dev \
@@ -213,6 +213,15 @@ for so in "$fallback"/*/*.so*; do patchelf --set-rpath '$ORIGIN/../..' "$so"; do
 
 desktop="$appdir/usr/share/applications/$app_id.desktop"
 install -m 644 "packaging/$app_id.desktop" "$desktop"
+# Generate AppImage metadata from the application version at build time.
+cat >>"$desktop" <<EOF
+X-AppImage-Homepage=https://github.com/mahziyarng98/crab-player
+X-AppImage-Name=Crab Player
+X-AppImage-Version=$version
+X-AppImage-Arch=x86_64
+X-AppImage-UpdateURL=https://github.com/mahziyarng98/crab-player
+EOF
+desktop-file-validate "$desktop"
 install -m 644 "packaging/$app_id.metainfo.xml" "$appdir/usr/share/metainfo/$app_id.appdata.xml"
 for size in 16 24 32 48 64 128 256 512; do
     install -Dm644 "assets/icons/hicolor/${size}x${size}/apps/$app_id.png" \
@@ -262,13 +271,18 @@ fetch_pinned "https://github.com/AppImage/type2-runtime/releases/download/$runti
 chmod 755 "$tool"
 out="$dist/Crab_Player-$version-x86_64.AppImage"
 # No FUSE in a container: the tool runs from its extracted copy.
-APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 "$tool" --no-appstream --runtime-file "$runtime" \
-    "$appdir" "$out" >/dev/null
+update_info='gh-releases-zsync|mahziyarng98|crab-player|latest|Crab_Player-*-x86_64.AppImage.zsync'
+# appimagetool generates the zsync file in its working directory.
+(cd "$dist" && APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 "$tool" \
+    --no-appstream --runtime-file "$runtime" --updateinformation "$update_info" \
+    "$appdir" "$out" >/dev/null)
+test -s "$out.zsync"
+[ "$("$out" --appimage-updateinformation)" = "$update_info" ]
 (cd "$dist" && sha256sum "$(basename "$out")" >"$(basename "$out").sha256")
 
 echo "== tarball"
 bash "$src/packaging/tarball.sh" "$build/target/release/crab-player" "$dist"
 if [ -n "${HOST_UID:-}" ]; then
-    chown "$HOST_UID:${HOST_GID:-$HOST_UID}" "$out" "$out.sha256" "$dist"/crab-player-*-linux-x86_64.tar.gz*
+    chown "$HOST_UID:${HOST_GID:-$HOST_UID}" "$out" "$out.sha256" "$out.zsync" "$dist"/crab-player-*-linux-x86_64.tar.gz*
 fi
 ls -l "$out"
