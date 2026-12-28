@@ -14,7 +14,7 @@
 %global debug_package %{nil}
 
 Name:           crab-player
-Version:        0.1.3
+Version:        0.1.4
 Release:        1%{?dist}
 Summary:        Fast native media player
 License:        MIT
@@ -87,6 +87,8 @@ done
 %{_datadir}/icons/hicolor/*/apps/%{app_id}.png
 
 %changelog
+* Mon Dec 28 2026 Mahziyar <289230375+mahziyarng98@users.noreply.github.com> - 0.1.4-1
+- Fix AppImage startup on minimal X11 hosts.
 * Mon Dec 28 2026 Mahziyar <289230375+mahziyarng98@users.noreply.github.com> - 0.1.3-1
 - Add AppImage update metadata and zsync support.
 * Thu Nov 12 2026 Mahziyar <289230375+mahziyarng98@users.noreply.github.com> - 0.1.2-1

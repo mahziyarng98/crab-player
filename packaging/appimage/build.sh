@@ -87,7 +87,7 @@ apt-get install -y -qq --no-install-recommends \
     libswresample-dev libswscale-dev libavdevice-dev \
     libass-dev libfreetype-dev libfribidi-dev libharfbuzz-dev libfontconfig-dev \
     libva-dev libdrm-dev libegl-dev libgl-dev libgbm-dev \
-    libwayland-dev wayland-protocols libxkbcommon-dev \
+    libwayland-dev wayland-protocols libxkbcommon-dev libxkbcommon-x11-0 \
     libx11-dev libxext-dev libxrandr-dev libxinerama-dev libxss-dev libxpresent-dev \
     libpulse-dev libasound2-dev zlib1g-dev >/dev/null
 
@@ -205,6 +205,19 @@ copy_deps() { # <elf>: copy the bundleable libraries it needs, recursively
     done
 }
 copy_deps "$lib/libmpv.so.2"
+
+# winit opens the X11 keyboard library through xkbcommon-dl rather than
+# linking it (nor is it a direct dependency of libmpv). On minimal X11
+# installations it may be absent, so the libmpv ldd walk cannot find it.
+# Keep the host library when available; otherwise provide a fallback and
+# walk its dependencies, including libxcb-xkb.
+xkb_x11="$(ldconfig -p | awk '$1 == "libxkbcommon-x11.so.0" && !path {path=$NF} END {print path}')"
+[ -r "$xkb_x11" ] || { echo "libxkbcommon-x11.so.0 missing from builder" >&2; exit 1; }
+xkb_fallback="$fallback/libxkbcommon-x11.so.0"
+mkdir -p "$xkb_fallback"
+cp -L "$xkb_x11" "$xkb_fallback/libxkbcommon-x11.so.0"
+copy_deps "$xkb_x11"
+test -s "$fallback/libxcb-xkb.so.1/libxcb-xkb.so.1"
 chmod 644 "$lib"/*.so* "$fallback"/*/*.so* 2>/dev/null || true
 # Each bundled library finds its siblings next to itself, without
 # LD_LIBRARY_PATH (which would leak into programs the player starts).

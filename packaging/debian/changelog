@@ -1,3 +1,9 @@
+crab-player (0.1.4-1) unstable; urgency=medium
+
+  * Bundle the X11 keyboard helper required at startup on minimal systems.
+
+ -- Mahziyar <289230375+mahziyarng98@users.noreply.github.com>  Mon, 28 Dec 2026 02:10:00 +0000
+
 crab-player (0.1.3-1) unstable; urgency=medium
 
   * Include AppImage update metadata and publish a corresponding zsync file.

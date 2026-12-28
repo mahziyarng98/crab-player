@@ -1,7 +1,6 @@
-<h1 align="center">
-  <img src="assets/logo/crab-player.png" alt="" width="96" align="middle">
-  Crab Player
-</h1>
+# Crab Player
+
+<p align="center"><img src="assets/logo/crab-player.png" alt="" width="96"></p>
 
 <p align="center">
   <a href="https://github.com/mahziyarng98/crab-player/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/mahziyarng98/crab-player/actions/workflows/ci.yml/badge.svg"></a>
@@ -98,6 +97,10 @@ Or build it from this checkout: `packaging/arch/build-local.sh` writes
 `target/arch/crab-player-<version>-1-x86_64.pkg.tar.zst`.
 
 ### Debian and Ubuntu
+
+For Debian 12+ and Ubuntu 24.04+ (amd64), add the [signed upstream APT repository](https://github.com/mahziyarng98/apt#install) once, then run `sudo apt install crab-player`. Updates are available through normal APT upgrades. The repository is independent of the official Debian and Ubuntu archives.
+
+Alternatively, install the downloaded package:
 
 ```sh
 curl -LO https://github.com/mahziyarng98/crab-player/releases/download/v0.1.2/crab-player_0.1.2-1_amd64.deb
