@@ -46,14 +46,22 @@ case "$kind" in
   apt)
     export DEBIAN_FRONTEND=noninteractive
     rm -f /etc/apt/apt.conf.d/docker-clean
+    if [ -f /etc/apt/sources.list ] && grep -q "ubuntu.com" /etc/apt/sources.list; then
+      sed -i -e "s|archive.ubuntu.com|mirrors.edge.kernel.org|g" \
+             -e "s|security.ubuntu.com|mirrors.edge.kernel.org|g" /etc/apt/sources.list
+    fi
     echo "Acquire::Retries \"10\";" >/etc/apt/apt.conf.d/80-retries
     for attempt in 1 2 3 4 5; do
       apt-get update -qq 2>&1 | grep -q "^[WE]: Failed to fetch" || break
       sleep 15
     done
     extra=""; case "$pkg" in *.deb) extra="$pkg" ;; esac
+    # Do not mask the dynamically loaded X11 keyboard fallback of the AppImage
+    # by installing it as an ambient host dependency.
+    xkb_extra="libxkbcommon-x11-0"
+    case "$pkg" in *.AppImage) xkb_extra="" ;; esac
     apt-get install -y -qq --no-install-recommends xvfb libgl1-mesa-dri libgl1 libegl1 \
-        libwayland-client0 libwayland-egl1 libwayland-cursor0 libxkbcommon0 libxkbcommon-x11-0 \
+        libwayland-client0 libwayland-egl1 libwayland-cursor0 libxkbcommon0 $xkb_extra \
         libxcursor1 libxi6 libxrandr2 $extra >/dev/null ;;
   dnf)
     extra=""; case "$pkg" in *.rpm) extra="$pkg" ;; esac
@@ -70,6 +78,10 @@ esac
 if command -v mpv >/dev/null; then echo "note: the mpv command line player is installed too"; fi
 case "$pkg" in
   *.AppImage)
+    if [ "$kind" = apt ] && ldconfig -p | grep -F "libxkbcommon-x11.so.0 " >/dev/null; then
+      echo "FAIL  X11 keyboard fallback test is masked by a host copy of libxkbcommon-x11.so.0"
+      exit 1
+    fi
     cp "$pkg" /tmp/player.AppImage && chmod +x /tmp/player.AppImage
     # No FUSE in a container: run from the extracted image.
     run=(/tmp/player.AppImage --appimage-extract-and-run) ;;
